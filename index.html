@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FuelTrack">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>FuelTrack — Petrol Log</title>
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--ink:#172033;--muted:#7b8495;--line:#e8ebf0;--navy:#101827;--blue:#3867f4;--green:#16a078;--red:#d9534f;--shadow:0 8px 26px rgba(20,32,55,.07)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",Segoe UI,sans-serif;color:var(--ink);padding-bottom:92px}
+header{background:linear-gradient(145deg,#101827,#1c2b45);color:white;padding:calc(env(safe-area-inset-top) + 22px) 20px 25px;border-radius:0 0 26px 26px}
+.top{display:flex;justify-content:space-between;align-items:center}.brand{font-size:23px;font-weight:800;letter-spacing:-.7px}.brand span{color:#83a0ff}.sub{font-size:11px;letter-spacing:1.7px;color:#aab6ca;margin-top:4px}
+.pill{border:1px solid #42516a;color:#d9e2f2;border-radius:30px;padding:7px 11px;font-size:11px}
+main{max-width:680px;margin:auto;padding:18px 16px}.section-title{font-size:17px;font-weight:750;margin:22px 2px 12px;letter-spacing:-.3px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:18px}.stat{background:#202f48;border:1px solid #34435b;border-radius:17px;padding:14px}.stat small{display:block;color:#b0bdd0;font-size:11px}.stat strong{display:block;font-size:23px;margin-top:7px;letter-spacing:-.6px}.stat em{font-style:normal;color:#9eacc1;font-size:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:19px;padding:16px;box-shadow:var(--shadow);margin-bottom:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.muted{color:var(--muted)}.small{font-size:12px}.big{font-size:25px;font-weight:800;letter-spacing:-.7px}
+button{border:0;font:inherit;cursor:pointer}.primary{background:var(--blue);color:white;padding:13px 16px;border-radius:13px;font-weight:700}.secondary{background:#edf1ff;color:#3158d8;padding:10px 13px;border-radius:11px;font-weight:650}.danger{background:#fff0ef;color:var(--red);padding:9px 11px;border-radius:10px}
+canvas{width:100%;height:160px;display:block}.entry{padding:13px 0;border-bottom:1px solid var(--line)}.entry:last-child{border:0;padding-bottom:0}.dot{width:38px;height:38px;border-radius:13px;background:#eef2ff;color:#4267e8;display:grid;place-items:center;font-size:18px}
+nav{position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.94);backdrop-filter:blur(18px);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:10px 8px calc(env(safe-area-inset-bottom) + 9px);z-index:5}
+nav button{background:none;color:#8992a2;font-size:10px;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:65px}nav button b{font-size:19px;font-weight:500}nav button.active{color:var(--blue);font-weight:750}
+.view{display:none}.view.active{display:block}
+label{display:block;font-size:12px;color:#606b7d;font-weight:650;margin:13px 0 6px}input{width:100%;border:1px solid #dfe4ec;border-radius:12px;padding:13px 12px;font:inherit;font-size:16px;background:#fbfcfe;color:var(--ink);outline:none}input:focus{border-color:#7290ff;box-shadow:0 0 0 3px #e8edff}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hint{font-size:11px;color:var(--muted);line-height:1.5;margin-top:10px}.full{width:100%;margin-top:17px}.tabs{display:flex;gap:8px;overflow:auto;margin:12px 0}.tabs button{background:#e9edf4;border-radius:30px;padding:8px 12px;font-size:12px;color:#657084;white-space:nowrap}.tabs button.active{background:#17243a;color:white}
+.empty{text-align:center;padding:27px 10px;color:var(--muted)}.empty .ico{font-size:30px;margin-bottom:8px}
+.bar{height:8px;background:#edf0f5;border-radius:20px;overflow:hidden;margin-top:9px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#5278ff,#22b88a);border-radius:20px}
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#17243a;color:white;padding:11px 16px;border-radius:30px;font-size:12px;opacity:0;pointer-events:none;transition:.2s;z-index:9}.toast.show{opacity:1}
+@media(min-width:600px){header{border-radius:0 0 30px 30px}.stats{grid-template-columns:repeat(4,1fr)}.stat strong{font-size:21px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="top"><div><div class="brand">Fuel<span>Track</span></div><div class="sub">YOUR PETROL, YOUR NUMBERS</div></div><div class="pill">⛽ PETROL</div></div>
+ <div class="stats">
+  <div class="stat"><small>Average mileage</small><strong id="heroMileage">—</strong><em>KM / L</em></div>
+  <div class="stat"><small>Fuel spend · this month</small><strong id="heroSpend">₹0</strong><em>INR</em></div>
+  <div class="stat"><small>Distance logged</small><strong id="heroDistance">0</strong><em>KM TOTAL</em></div>
+  <div class="stat"><small>Cost per kilometre</small><strong id="heroCost">—</strong><em>₹ / KM</em></div>
+ </div>
+</header>
+<main>
+ <section id="dashboard" class="view active">
+  <div class="row section-title"><span>Efficiency overview</span><span class="muted small" id="recordCount">0 refills</span></div>
+  <div class="card">
+   <div class="row"><div><div class="muted small">Mileage trend</div><div class="big" id="trendLabel">Waiting for data</div></div><div class="pill" style="color:#4267e8;border-color:#dce4ff">KM/L</div></div>
+   <canvas id="chart" width="600" height="220"></canvas>
+   <div class="row small muted"><span>Based on full-tank entries</span><span id="chartRange">—</span></div>
+  </div>
+  <div class="row section-title"><span>Recent refills</span><button class="secondary" onclick="showView('history')">See all</button></div>
+  <div class="card" id="recentList"><div class="empty"><div class="ico">⛽</div>No refills recorded yet.<br>Add your first fuel entry.</div></div>
+  <button class="primary full" onclick="showView('add')">＋ Add fuel entry</button>
+ </section>
+ <section id="add" class="view">
+  <div class="section-title">Record a refill</div>
+  <div class="card">
+   <form id="fuelForm">
+    <label for="date">Refill date</label><input id="date" type="date" required>
+    <label for="odo">Odometer reading (km)</label><input id="odo" type="number" min="0" step="0.1" placeholder="e.g. 24580" required>
+    <div class="formgrid">
+     <div><label for="litres">Petrol filled (L)</label><input id="litres" type="number" min="0.01" step="0.01" placeholder="e.g. 35.5" required></div>
+     <div><label for="price">Price per litre (₹)</label><input id="price" type="number" min="0.01" step="0.01" placeholder="e.g. 102.50" required></div>
+    </div>
+    <label for="total">Total amount (₹)</label><input id="total" type="number" readonly placeholder="Auto-calculated">
+    <div class="row" style="margin-top:14px"><span class="muted small">Tank filled to brim?</span><label style="margin:0;display:flex;align-items:center;gap:8px;color:#263247"><input id="fullTank" type="checkbox" checked style="width:18px;height:18px"> <span class="small">Yes, full tank</span></label></div>
+    <label for="station">Petrol station / notes (optional)</label><input id="station" type="text" maxlength="70" placeholder="e.g. IndianOil, Mangalore">
+    <button class="primary full" type="submit">Save fuel entry</button>
+    <div class="hint">For accurate mileage, record every refill and keep “full tank” selected whenever you fill the tank completely. Mileage is calculated between consecutive full-tank entries.</div>
+   </form>
+  </div>
+ </section>
+ <section id="history" class="view">
+  <div class="row section-title"><span>Fuel history</span><button class="secondary" onclick="exportCSV()">Export CSV</button></div>
+  <div class="tabs"><button class="active" onclick="filterHistory('all',this)">All</button><button onclick="filterHistory('full',this)">Full tank</button><button onclick="filterHistory('partial',this)">Partial</button></div>
+  <div class="card" id="historyList"><div class="empty">Your refill history will appear here.</div></div>
+ </section>
+ <section id="insights" class="view">
+  <div class="section-title">Cost & mileage insights</div>
+  <div class="card"><div class="muted small">Total fuel purchased</div><div class="big" id="totalLitres">0 L</div><div class="hint">Across all saved entries</div></div>
+  <div class="card"><div class="muted small">Total fuel spend</div><div class="big" id="totalSpend">₹0</div><div class="hint">Sum of recorded refills</div></div>
+  <div class="card"><div class="muted small">Average price paid</div><div class="big" id="avgPrice">—</div><div class="hint">Weighted average per litre</div></div>
+  <div class="card"><div class="muted small">Best recorded mileage</div><div class="big" id="bestMileage">—</div><div class="hint">Between consecutive full-tank refills</div></div>
+  <div class="card"><div class="muted small">Mileage calculation</div><p class="small muted">Distance since previous full-tank refill ÷ litres added at the current full-tank refill. Partial fills are stored but not used to calculate a full-tank mileage result.</p></div>
+ </section>
+ <section id="settings" class="view">
+  <div class="section-title">Vehicle & data</div>
+  <div class="card">
+   <label for="vehicleName">Vehicle name</label><input id="vehicleName" maxlength="50" placeholder="e.g. My Petrol Car">
+   <button class="primary full" onclick="saveVehicle()">Save vehicle name</button>
+  </div>
+  <div class="card">
+   <div style="font-weight:750;margin-bottom:7px">Your data stays on this iPhone</div>
+   <p class="small muted">FuelTrack stores entries in this browser on this device. It does not upload your records to a server. Use Export CSV regularly as a backup. Clearing Safari website data or changing devices may remove locally stored records.</p>
+   <button class="secondary full" onclick="exportJSON()">Back up all data (JSON)</button>
+   <label for="restoreFile">Restore from JSON backup</label><input id="restoreFile" type="file" accept=".json,application/json">
+   <button class="danger full" onclick="clearData()">Delete all fuel records</button>
+  </div>
+  <div class="hint">FuelTrack · Version 1.0 · Petrol edition</div>
+ </section>
+</main>
+<nav>
+ <button class="active" data-view="dashboard" onclick="showView('dashboard')"><b>⌂</b>Home</button>
+ <button data-view="add" onclick="showView('add')"><b>＋</b>Add fuel</button>
+ <button data-view="history" onclick="showView('history')"><b>▤</b>History</button>
+ <button data-view="insights" onclick="showView('insights')"><b>◷</b>Insights</button>
+ <button data-view="settings" onclick="showView('settings')"><b>⚙</b>Settings</button>
+</nav>
+<div id="toast" class="toast"></div>
+<script>
+const KEY='fueltrack_petrol_records_v1', VEH='fueltrack_vehicle_name';
+let records=load(), histFilter='all';
+const $=id=>document.getElementById(id);
+function load(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return []}}
+function persist(){localStorage.setItem(KEY,JSON.stringify(records))}
+function money(n){return '₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2})}
+function num(n,d=1){return Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:d})}
+function mileageList(){
+ let sorted=[...records].sort((a,b)=>a.odo-b.odo), out=[], prev=null;
+ for(const r of sorted){if(r.fullTank){if(prev){let dist=r.odo-prev.odo, m=dist/r.litres;if(dist>0&&m>0&&m<100)out.push({date:r.date,mileage:m,dist,litres:r.litres})}prev=r}}
+ return out;
+}
+function toast(s){let t=$('toast');t.textContent=s;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2100)}
+function showView(v){document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));$(v).classList.add('active');document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===v));if(v==='add')$('date').value ||= new Date().toISOString().slice(0,10);render()}
+function render(){
+ let spend=records.reduce((s,r)=>s+r.total,0), litres=records.reduce((s,r)=>s+r.litres,0), ms=mileageList(), avg=ms.length?ms.reduce((s,x)=>s+x.mileage,0)/ms.length:null;
+ let sorted=[...records].sort((a,b)=>a.odo-b.odo), distance=sorted.length>1?Math.max(0,sorted.at(-1).odo-sorted[0].odo):0;
+ let month=new Date().toISOString().slice(0,7), monthSpend=records.filter(r=>r.date.startsWith(month)).reduce((s,r)=>s+r.total,0);
+ $('heroMileage').textContent=avg?num(avg,1):'—';$('heroSpend').textContent=money(monthSpend);$('heroDistance').textContent=num(distance,0);$('heroCost').textContent=distance?money(spend/distance):'—';$('recordCount').textContent=records.length+' refills';
+ $('trendLabel').textContent=avg?num(avg,1)+' km/L average':'Waiting for data';$('chartRange').textContent=ms.length?ms.length+' readings':'No readings';
+ $('totalLitres').textContent=num(litres,2)+' L';$('totalSpend').textContent=money(spend);$('avgPrice').textContent=litres?money(spend/litres)+' / L':'—';$('bestMileage').textContent=ms.length?num(Math.max(...ms.map(x=>x.mileage)),1)+' km/L':'—';
+ drawChart(ms);renderRecent();renderHistory();
+ $('vehicleName').value=localStorage.getItem(VEH)||'';
+}
+function drawChart(ms){let c=$('chart'),ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);ctx.strokeStyle='#edf0f5';ctx.lineWidth=1;for(let i=1;i<=3;i++){let y=i*h/4;ctx.beginPath();ctx.moveTo(25,y);ctx.lineTo(w-12,y);ctx.stroke()}if(!ms.length){ctx.fillStyle='#9aa3b2';ctx.font='16px sans-serif';ctx.textAlign='center';ctx.fillText('Mileage readings appear after two full-tank entries',w/2,h/2);return}let vals=ms.slice(-8).map(x=>x.mileage),min=Math.max(0,Math.min(...vals)-2),max=Math.max(...vals)+2;if(max===min)max=min+1;let pts=vals.map((v,i)=>({x:35+i*(w-70)/Math.max(1,vals.length-1),y:h-25-(v-min)/(max-min)*(h-55)}));ctx.strokeStyle='#4168f5';ctx.lineWidth=4;ctx.lineJoin='round';ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();pts.forEach((p,i)=>{ctx.fillStyle='#4168f5';ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.fill();ctx.fillStyle='#69758a';ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText(vals[i].toFixed(1),p.x,p.y-12)})}
+function entryHTML(r){return `<div class="entry row"><div class="row" style="justify-content:flex-start"><div class="dot">⛽</div><div><div style="font-weight:700">${new Date(r.date+'T00:00:00').toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})}</div><div class="small muted">${num(r.litres,2)} L · ${money(r.price)}/L · ${r.fullTank?'Full tank':'Partial'}${r.station?' · '+esc(r.station):''}</div><div class="small muted">Odometer ${num(r.odo,1)} km ${r.mileage?' · '+num(r.mileage,1)+' km/L':''}</div></div></div><div style="text-align:right"><b>${money(r.total)}</b><div><button class="danger" style="margin-top:7px" onclick="deleteEntry('${r.id}')">Delete</button></div></div></div>`}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderRecent(){let arr=[...records].sort((a,b)=>b.date.localeCompare(a.date)||b.odo-a.odo).slice(0,3);$('recentList').innerHTML=arr.length?arr.map(entryHTML).join(''):'<div class="empty"><div class="ico">⛽</div>No refills recorded yet.<br>Add your first fuel entry.</div>'}
+function renderHistory(){let arr=[...records].sort((a,b)=>b.date.localeCompare(a.date)||b.odo-a.odo).filter(r=>histFilter==='all'||(histFilter==='full'?r.fullTank:!r.fullTank));$('historyList').innerHTML=arr.length?arr.map(entryHTML).join(''):'<div class="empty">No entries in this view.</div>'}
+function filterHistory(f,b){histFilter=f;document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));b.classList.add('active');renderHistory()}
+function deleteEntry(id){if(!confirm('Delete this fuel entry?'))return;records=records.filter(r=>r.id!==id);persist();render();toast('Entry deleted')}
+$('litres').addEventListener('input',calcTotal);$('price').addEventListener('input',calcTotal);
+function calcTotal(){$('total').value=($('litres').value&&$('price').value)?(Number($('litres').value)*Number($('price').value)).toFixed(2):''}
+$('fuelForm').addEventListener('submit',e=>{e.preventDefault();let odo=Number($('odo').value),litres=Number($('litres').value),price=Number($('price').value),date=$('date').value;if(!date||odo<0||litres<=0||price<=0)return toast('Please enter valid values');if(records.some(r=>Math.abs(r.odo-odo)<.001))return toast('This odometer reading already exists');let prev=[...records].filter(r=>r.fullTank&&r.odo<odo).sort((a,b)=>b.odo-a.odo)[0];let full=$('fullTank').checked,mileage=full&&prev?(odo-prev.odo)/litres:null;if(prev&&odo<=prev.odo)return toast('Odometer must be higher than previous entry');records.push({id:Date.now().toString(),date,odo,litres,price,total:litres*price,fullTank:full,station:$('station').value.trim(),mileage});persist();$('fuelForm').reset();$('date').value=new Date().toISOString().slice(0,10);$('total').value='';render();toast('Fuel entry saved on this iPhone');showView('dashboard')});
+function download(name,content,type){let blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function exportCSV(){let rows=[['Date','Odometer km','Litres','Price per litre INR','Total INR','Full tank','Mileage km per L','Station / Notes'],...records.map(r=>[r.date,r.odo,r.litres,r.price,r.total,r.fullTank?'Yes':'No',r.mileage||'',r.station||''])];download('FuelTrack-records.csv',rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n'),'text/csv');toast('CSV backup exported')}
+function exportJSON(){download('FuelTrack-backup.json',JSON.stringify({version:1,vehicle:localStorage.getItem(VEH)||'',records},null,2),'application/json');toast('Backup exported')}
+$('restoreFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{let data=JSON.parse(await f.text());let arr=Array.isArray(data)?data:data.records;if(!Array.isArray(arr))throw Error();if(!confirm('Replace current records with '+arr.length+' backup entries?'))return;records=arr;persist();if(data.vehicle)localStorage.setItem(VEH,data.vehicle);render();toast('Backup restored')}catch(err){toast('Invalid backup file')}e.target.value=''});
+function saveVehicle(){localStorage.setItem(VEH,$('vehicleName').value.trim());toast('Vehicle name saved')}
+function clearData(){if(!confirm('Permanently delete all FuelTrack records from this iPhone? Export a backup first if needed.'))return;records=[];persist();render();toast('All records deleted')}
+$('date').value=new Date().toISOString().slice(0,10);render();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body></html>
